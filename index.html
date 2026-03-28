@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0">
+<meta name="theme-color" content="#1a3a2a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="CoTecha Riego">
+<title>CoTecha — Control de Riego</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--gd:#1a3a2a;--gm:#2d6a4f;--g:#40916c;--gl:#74c69d;--gp:#d8f3dc;--ta:#00b4d8;--gold:#f4a261;--ow:#f8fdf9;--td:#1b2d24;--tm:#5a7a68;--blue:#3b82f6;--red:#ef4444;}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Inter',sans-serif;background:var(--ow);color:var(--td);min-height:100vh;}
+#login-page{min-height:100vh;display:none;align-items:center;justify-content:center;background:linear-gradient(160deg,var(--gd),#061a2e);position:relative;}
+#login-page::before{content:'';position:absolute;inset:0;background-image:radial-gradient(circle at 1px 1px,rgba(116,198,157,.15) 1px,transparent 0);background-size:40px 40px;}
+.login-card{background:#fff;border-radius:24px;padding:3rem 2.5rem;width:100%;max-width:400px;box-shadow:0 30px 80px rgba(0,0,0,.4);position:relative;z-index:1;}
+.login-logo{text-align:center;margin-bottom:2rem;}
+.login-logo .icon{width:56px;height:56px;background:linear-gradient(135deg,#60a5fa,var(--ta));border-radius:14px;display:flex;align-items:center;justify-content:center;margin:0 auto 1rem;font-size:24px;}
+.login-logo h1{font-size:1.8rem;font-weight:900;color:var(--td);}.login-logo h1 span{color:var(--g);}
+.login-logo p{font-size:0.82rem;color:var(--tm);margin-top:0.2rem;}
+.fg{margin-bottom:1.2rem;}
+.fg label{display:block;font-size:0.82rem;font-weight:600;color:var(--tm);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:0.4rem;}
+.fg input,.fg select,.fg textarea{width:100%;padding:0.75rem 1rem;border:1.5px solid #dde8e0;border-radius:10px;font-family:'Inter',sans-serif;font-size:0.9rem;background:white;color:var(--td);outline:none;transition:border-color 0.2s;appearance:none;}
+.fg input:focus,.fg select:focus,.fg textarea:focus{border-color:var(--g);box-shadow:0 0 0 3px rgba(64,145,108,0.1);}
+.fg select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%234a6642' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 1rem center;padding-right:2.5rem;}
+.fg textarea{resize:vertical;min-height:60px;}
+.btn-p{width:100%;padding:0.85rem;background:linear-gradient(135deg,var(--g),var(--ta));color:white;border:none;border-radius:50px;font-family:'Inter',sans-serif;font-size:0.97rem;font-weight:700;cursor:pointer;box-shadow:0 8px 24px rgba(64,145,108,0.3);}
+.btn-p:disabled{opacity:0.6;cursor:not-allowed;}
+.err{background:#fdf0ef;border:1px solid #f0c0bb;color:#8b2d25;padding:0.65rem 0.9rem;border-radius:10px;font-size:0.88rem;margin-bottom:1rem;display:none;}
+.err.show{display:block;}
+#app{display:none;flex-direction:column;min-height:100vh;}
+.topbar{background:rgba(26,58,42,0.97);backdrop-filter:blur(10px);color:white;padding:0.6rem 1rem;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.5rem;position:sticky;top:0;z-index:100;border-bottom:1px solid rgba(116,198,157,0.2);}
+.tb-brand{display:flex;align-items:center;gap:0.5rem;font-size:1.05rem;font-weight:900;}
+.tb-icon{width:28px;height:28px;background:linear-gradient(135deg,#60a5fa,var(--ta));border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:13px;}
+.tb-brand span{color:var(--gl);}
+.tb-sub{font-size:0.7rem;color:rgba(255,255,255,0.5);margin-left:0.3rem;padding-left:0.3rem;border-left:1px solid rgba(255,255,255,0.2);}
+.tb-right{display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;}
+.btn-sm{background:rgba(255,255,255,0.08);border:1px solid rgba(116,198,157,0.3);color:rgba(255,255,255,0.8);padding:0.25rem 0.65rem;border-radius:20px;font-size:0.75rem;cursor:pointer;font-family:'Inter',sans-serif;text-decoration:none;}
+.inner{display:none;}.inner.active{display:block;}
+.ph{background:white;border-bottom:1px solid #e2f0e8;padding:1rem 1.5rem;display:flex;align-items:center;gap:1rem;}
+.ph h2{font-size:1.2rem;font-weight:800;color:var(--td);flex:1;}
+.btn-back{background:none;border:1.5px solid #dde8e0;border-radius:20px;padding:0.4rem 0.9rem;font-size:0.82rem;color:var(--tm);cursor:pointer;font-family:'Inter',sans-serif;font-weight:600;}
+.content{max-width:900px;margin:0 auto;padding:1.5rem;}
+/* MENU */
+.menu-grid{display:grid;grid-template-columns:1fr;gap:1rem;margin-top:1.5rem;}
+.menu-card{background:white;border:1.5px solid #e2f0e8;border-radius:20px;padding:1.4rem 1.5rem;cursor:pointer;transition:transform 0.25s,box-shadow 0.25s,border-color 0.25s;display:flex;align-items:center;gap:1.25rem;position:relative;overflow:hidden;}
+.menu-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--g),var(--ta));transform:scaleX(0);transform-origin:left;transition:transform 0.3s;}
+.menu-card:hover{border-color:var(--gl);transform:translateY(-3px);box-shadow:0 12px 40px rgba(64,145,108,0.12);}
+.menu-card:hover::before{transform:scaleX(1);}
+.menu-icon{width:52px;height:52px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;}
+.menu-card-text h3{font-size:1rem;font-weight:700;color:var(--td);margin-bottom:0.2rem;}
+.menu-card-text p{font-size:0.84rem;color:var(--tm);line-height:1.4;}
+/* KPI */
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:0.85rem;margin-bottom:1.5rem;}
+.kpi{background:white;border:1.5px solid #e2f0e8;border-radius:16px;padding:1rem 1.25rem;position:relative;overflow:hidden;}
+.kpi::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;}
+.kpi-b::before{background:var(--blue);}.kpi-g::before{background:var(--g);}.kpi-t::before{background:var(--ta);}.kpi-gold::before{background:var(--gold);}
+.kpi-l{font-size:0.68rem;font-weight:700;color:var(--tm);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:0.3rem;}
+.kpi-v{font-size:1.6rem;font-weight:900;color:var(--td);line-height:1;}
+.kpi-u{font-size:0.72rem;color:var(--tm);margin-top:0.2rem;}
+/* CARDS */
+.card{background:white;border:1.5px solid #e2f0e8;border-radius:20px;padding:1.5rem;margin-bottom:1.25rem;box-shadow:0 4px 20px rgba(64,145,108,0.07);}
+.card h3{font-size:0.95rem;font-weight:700;color:var(--td);margin-bottom:1rem;padding-bottom:0.75rem;border-bottom:1px solid #e2f0e8;}
+.chart-wrap{position:relative;height:260px;}
+/* FILTERS */
+.filters{background:white;border-radius:20px;border:1.5px solid #e2f0e8;padding:1rem 1.25rem;margin-bottom:1.25rem;display:flex;align-items:center;flex-wrap:wrap;gap:0.75rem;}
+.filters label{font-size:0.72rem;font-weight:700;color:var(--tm);text-transform:uppercase;letter-spacing:0.05em;}
+.filters input[type=date],.filters select{padding:0.45rem 0.75rem;border:1.5px solid #dde8e0;border-radius:20px;font-family:'Inter',sans-serif;font-size:0.84rem;background:var(--ow);color:var(--td);outline:none;appearance:none;}
+.btn-ref{padding:0.45rem 1rem;background:linear-gradient(135deg,var(--g),var(--ta));color:white;border:none;border-radius:20px;font-family:'Inter',sans-serif;font-size:0.82rem;font-weight:700;cursor:pointer;margin-left:auto;}
+/* RIEGO CARD */
+.riego-item{padding:0.8rem 1.25rem;border-bottom:1px solid #f0f8f2;display:flex;align-items:center;flex-wrap:wrap;gap:0.65rem;}
+.riego-item:last-child{border-bottom:none;}
+.riego-fecha{font-size:0.78rem;color:var(--tm);min-width:85px;}
+.riego-prog{font-size:0.88rem;font-weight:600;color:var(--td);flex:1;min-width:100px;}
+.riego-badge{display:inline-block;padding:0.18rem 0.55rem;border-radius:20px;font-size:0.72rem;font-weight:700;}
+.rb-vol{background:#dbeafe;color:#1d4ed8;}
+.rb-dur{background:#dcfce7;color:#166534;}
+.rb-ec{background:#f3e8ff;color:#7c3aed;}
+.rb-ph{background:#fff7ed;color:#9a3412;}
+/* PROGRAMAS */
+.prog-card{background:white;border:1.5px solid #e2f0e8;border-radius:16px;padding:1rem 1.25rem;margin-bottom:0.75rem;display:flex;align-items:center;gap:1rem;}
+.prog-dot{width:12px;height:12px;border-radius:50%;flex-shrink:0;}
+.prog-info{flex:1;min-width:0;}
+.prog-info h4{font-size:0.95rem;font-weight:700;color:var(--td);}
+.prog-info p{font-size:0.78rem;color:var(--tm);}
+/* MODAL */
+.modal-ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:200;align-items:flex-start;justify-content:center;padding:1rem;overflow-y:auto;}
+.modal-box{background:#fff;border-radius:20px;padding:1.75rem;width:100%;max-width:560px;box-shadow:0 24px 64px rgba(0,0,0,0.3);margin:auto;}
+.mh{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem;}
+.mh h3{font-size:1.1rem;font-weight:800;}
+.mc{background:none;border:none;font-size:1.5rem;cursor:pointer;color:var(--tm);}
+.fr2{display:grid;grid-template-columns:1fr 1fr;gap:1rem;}
+.fr3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem;}
+.ok-banner{background:var(--gp);border:1px solid var(--gl);color:var(--gm);padding:0.9rem 1.1rem;border-radius:50px;font-size:0.88rem;margin-bottom:1.25rem;display:none;align-items:center;gap:0.5rem;font-weight:700;}
+.ok-banner.show{display:flex;}
+.loading{text-align:center;padding:2.5rem;color:var(--tm);}
+@media(max-width:500px){.fr2,.fr3{grid-template-columns:1fr;}}
+footer{margin-top:auto;padding:1rem;text-align:center;font-size:0.72rem;color:var(--tm);border-top:1px solid #e2f0e8;background:white;}
+</style>
+</head>
+<body>
+
+<div id="login-page">
+  <div class="login-card">
+    <div class="login-logo">
+      <div class="icon">💧</div>
+      <h1>Co<span>Techa</span></h1>
+      <p>Control de Riego</p>
+    </div>
+    <div class="err" id="lerr"></div>
+    <div class="fg"><label>Email</label><input type="email" id="lem" placeholder="tu@email.com" autocomplete="email"/></div>
+    <div class="fg"><label>Contraseña</label><input type="password" id="lpass" placeholder="••••••••" autocomplete="current-password"/></div>
+    <button class="btn-p" id="lbtn">Entrar</button>
+    <div style="text-align:center;margin-top:1.5rem;font-size:0.72rem;color:var(--tm);">© 2026 CoTecha</div>
+  </div>
+</div>
+
+<div id="app">
+  <div class="topbar">
+    <div class="tb-brand">
+      <div class="tb-icon">💧</div>
+      <span>Co<span>Techa</span> Riego</span>
+      <span class="tb-sub" id="tb-finca"></span>
+    </div>
+    <div class="tb-right">
+      <span style="font-size:0.72rem;color:rgba(255,255,255,0.6);" id="tb-user"></span>
+      <a href="https://cotecha.github.io/app" class="btn-sm">⬅ Inicio</a>
+      <button class="btn-sm" id="btn-logout">Salir</button>
+    </div>
+  </div>
+
+  <!-- MENÚ -->
+  <div id="menu-page" class="inner active">
+    <div class="content" style="max-width:640px;text-align:center;padding-top:2rem;">
+      <h2 style="font-size:1.7rem;font-weight:800;color:var(--td);margin-bottom:0.4rem;">Control de Riego</h2>
+      <p style="color:var(--tm);font-size:0.95rem;">Registra y analiza los riegos de tu explotación</p>
+      <div class="menu-grid">
+        <div class="menu-card" onclick="showPage('dashboard')">
+          <div class="menu-icon" style="background:#dbeafe;">📊</div>
+          <div class="menu-card-text"><h3>Dashboard</h3><p>Volumen total, EC/pH medios y gráficas históricas de riego</p></div>
+        </div>
+        <div class="menu-card" onclick="showPage('registros')">
+          <div class="menu-icon" style="background:#e0f2fe;">💧</div>
+          <div class="menu-card-text"><h3>Registrar riego</h3><p>Anotar nuevos riegos con duración, volumen, EC, pH y fertilizante</p></div>
+        </div>
+        <div class="menu-card" onclick="showPage('programas')">
+          <div class="menu-icon" style="background:#e8f8f0;">⚙️</div>
+          <div class="menu-card-text"><h3>Programas de riego</h3><p>Gestionar sectores y programas de riego configurados</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div id="dashboard-page" class="inner">
+    <div class="ph">
+      <button class="btn-back" onclick="showPage('menu')">← Menú</button>
+      <h2>Dashboard de riego</h2>
+    </div>
+    <div class="content">
+      <div class="filters">
+        <label>Desde</label><input type="date" id="d-desde"/>
+        <label>Hasta</label><input type="date" id="d-hasta"/>
+        <label>Cultivo</label><select id="d-cult"><option value="">Todos</option></select>
+        <label>Programa</label><select id="d-prog"><option value="">Todos</option></select>
+        <button class="btn-ref" onclick="cargarDashboard()">↻ Actualizar</button>
+      </div>
+      <div class="kpi-grid">
+        <div class="kpi kpi-b"><div class="kpi-l">Volumen total</div><div class="kpi-v" id="k-vol">—</div><div class="kpi-u">m³</div></div>
+        <div class="kpi kpi-g"><div class="kpi-l">Riegos</div><div class="kpi-v" id="k-reg">—</div><div class="kpi-u">registros</div></div>
+        <div class="kpi kpi-t"><div class="kpi-l">EC media</div><div class="kpi-v" id="k-ec">—</div><div class="kpi-u">mS/cm</div></div>
+        <div class="kpi kpi-gold"><div class="kpi-l">pH medio</div><div class="kpi-v" id="k-ph">—</div><div class="kpi-u">pH</div></div>
+      </div>
+      <div class="card">
+        <h3>💧 Volumen de riego diario (m³)</h3>
+        <div class="chart-wrap"><canvas id="chart-vol"></canvas></div>
+      </div>
+      <div class="card">
+        <h3>⚗️ EC y pH — evolución</h3>
+        <div class="chart-wrap"><canvas id="chart-ecph"></canvas></div>
+      </div>
+      <div class="card" style="padding:0;overflow:hidden;">
+        <div style="padding:1rem 1.25rem;border-bottom:1px solid #e2f0e8;"><h3 style="border:none;padding:0;margin:0;">📋 Últimos riegos</h3></div>
+        <div id="lista-ultimos"><div class="loading">Cargando…</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- REGISTROS -->
+  <div id="registros-page" class="inner">
+    <div class="ph">
+      <button class="btn-back" onclick="showPage('menu')">← Menú</button>
+      <h2>Registrar riego</h2>
+      <button onclick="abrirModalRiego()" style="margin-left:auto;padding:0.45rem 1rem;background:linear-gradient(135deg,var(--g),var(--ta));color:white;border:none;border-radius:20px;font-family:'Inter',sans-serif;font-size:0.82rem;font-weight:700;cursor:pointer;">+ Nuevo</button>
+    </div>
+    <div class="content">
+      <div class="filters">
+        <label>Desde</label><input type="date" id="r-desde"/>
+        <label>Hasta</label><input type="date" id="r-hasta"/>
+        <label>Cultivo</label><select id="r-cult"><option value="">Todos</option></select>
+        <button class="btn-ref" onclick="cargarRegistros()">↻ Buscar</button>
+      </div>
+      <div class="card" style="padding:0;overflow:hidden;">
+        <div id="lista-registros"><div class="loading">Cargando…</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PROGRAMAS -->
+  <div id="programas-page" class="inner">
+    <div class="ph">
+      <button class="btn-back" onclick="showPage('menu')">← Menú</button>
+      <h2>Programas de riego</h2>
+      <button onclick="abrirModalPrograma()" style="margin-left:auto;padding:0.45rem 1rem;background:linear-gradient(135deg,var(--g),var(--ta));color:white;border:none;border-radius:20px;font-family:'Inter',sans-serif;font-size:0.82rem;font-weight:700;cursor:pointer;">+ Nuevo</button>
+    </div>
+    <div class="content">
+      <div id="lista-programas"><div class="loading">Cargando…</div></div>
+    </div>
+  </div>
+
+  <!-- MODAL RIEGO -->
+  <div class="modal-ov" id="modal-riego" onclick="if(event.target===this)cerrarModalRiego()">
+    <div class="modal-box">
+      <div class="mh">
+        <h3 id="mr-titulo">Nuevo riego</h3>
+        <button class="mc" onclick="cerrarModalRiego()">×</button>
+      </div>
+      <input type="hidden" id="mr-id"/>
+      <div class="ok-banner" id="mr-ok">✅ Riego registrado</div>
+      <div class="err" id="mr-err" style="display:none;"></div>
+
+      <div class="fr2">
+        <div class="fg"><label>Fecha *</label><input type="date" id="mr-fecha"/></div>
+        <div class="fg"><label>Programa</label><select id="mr-prog"><option value="">Sin programa</option></select></div>
+      </div>
+      <div class="fr2">
+        <div class="fg"><label>Cultivo</label><select id="mr-cult"><option value="">Sin cultivo</option></select></div>
+        <div class="fg"><label>Ubicación/Sector</label><select id="mr-ubic"><option value="">Sin sector</option></select></div>
+      </div>
+      <div class="fr2">
+        <div class="fg"><label>Hora inicio</label><input type="time" id="mr-hinicio"/></div>
+        <div class="fg"><label>Hora fin</label><input type="time" id="mr-hfin"/></div>
+      </div>
+      <div class="fr3">
+        <div class="fg"><label>Duración (min)</label><input type="number" id="mr-dur" placeholder="0" min="0"/></div>
+        <div class="fg"><label>Volumen (m³)</label><input type="number" id="mr-vol" placeholder="0.00" step="0.01"/></div>
+        <div class="fg"><label>Caudal (L/h)</label><input type="number" id="mr-caudal" placeholder="0" step="0.1"/></div>
+      </div>
+      <div class="fr3">
+        <div class="fg"><label>EC (mS/cm)</label><input type="number" id="mr-ec" placeholder="0.00" step="0.01"/></div>
+        <div class="fg"><label>pH</label><input type="number" id="mr-ph" placeholder="0.0" step="0.1" min="0" max="14"/></div>
+        <div class="fg"><label>Fertilizante</label><input type="text" id="mr-fert" placeholder="Nombre"/></div>
+      </div>
+      <div class="fg"><label>Dosis fertilizante (L/m³)</label><input type="number" id="mr-dosis" placeholder="0.00" step="0.01"/></div>
+      <div class="fg"><label>Observaciones</label><textarea id="mr-obs" placeholder="Notas…"></textarea></div>
+
+      <div style="display:flex;gap:0.75rem;margin-top:0.5rem;">
+        <button onclick="cerrarModalRiego()" style="flex:1;padding:0.75rem;background:var(--ow);border:1.5px solid #dde8e0;border-radius:10px;font-family:'Inter',sans-serif;font-size:0.9rem;color:var(--tm);cursor:pointer;">Cancelar</button>
+        <button onclick="guardarRiego()" style="flex:2;padding:0.75rem;background:linear-gradient(135deg,var(--g),var(--ta));border:none;border-radius:50px;font-family:'Inter',sans-serif;font-size:0.9rem;font-weight:700;color:white;cursor:pointer;" id="mr-btn">Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL PROGRAMA -->
+  <div class="modal-ov" id="modal-prog" onclick="if(event.target===this)cerrarModalPrograma()">
+    <div class="modal-box">
+      <div class="mh">
+        <h3 id="mp-titulo">Nuevo programa</h3>
+        <button class="mc" onclick="cerrarModalPrograma()">×</button>
+      </div>
+      <input type="hidden" id="mp-id"/>
+      <div class="ok-banner" id="mp-ok">✅ Programa guardado</div>
+      <div class="err" id="mp-err" style="display:none;"></div>
+      <div class="fg"><label>Nombre *</label><input type="text" id="mp-nombre" placeholder="Ej: Invernadero Norte — Sector 1"/></div>
+      <div class="fr2">
+        <div class="fg"><label>Cultivo</label><select id="mp-cult"><option value="">Sin cultivo</option></select></div>
+        <div class="fg"><label>Ubicación</label><select id="mp-ubic"><option value="">Sin ubicación</option></select></div>
+      </div>
+      <div style="display:flex;gap:0.75rem;margin-top:0.5rem;">
+        <button onclick="cerrarModalPrograma()" style="flex:1;padding:0.75rem;background:var(--ow);border:1.5px solid #dde8e0;border-radius:10px;font-family:'Inter',sans-serif;font-size:0.9rem;color:var(--tm);cursor:pointer;">Cancelar</button>
+        <button onclick="guardarPrograma()" style="flex:2;padding:0.75rem;background:linear-gradient(135deg,var(--g),var(--ta));border:none;border-radius:50px;font-family:'Inter',sans-serif;font-size:0.9rem;font-weight:700;color:white;cursor:pointer;" id="mp-btn">Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <footer>© 2026 CoTecha · Control de Riego · Todos los derechos reservados</footer>
+</div>
+
+<script>
+const SB_URL='https://gkhujhooviccodadnngx.supabase.co';
+const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdraHVqaG9vdmljY29kYWRubmd4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQwMjQ1MTgsImV4cCI6MjA4OTYwMDUxOH0.n5o_sVkO24zW9NLHaYLk_i8tsOJZMiYDg1qEU9LhnfU';
+let sb,fincaId,user,cultivos=[],ubicaciones=[],programas=[];
+let chartVol=null,chartECPH=null;
+
+function initSB(){if(!sb)sb=window.supabase.createClient(SB_URL,SB_KEY);}
+function fmt(n,dec=2){return n!=null?parseFloat(n).toFixed(dec):'—';}
+function fmtDate(d){return d?new Date(d).toLocaleDateString('es-ES'):'—';}
+
+async function doLogin(){
+  const e=document.getElementById('lem').value.trim(),p=document.getElementById('lpass').value,btn=document.getElementById('lbtn');
+  btn.disabled=true;btn.textContent='Entrando…';
+  const{data,error}=await sb.auth.signInWithPassword({email:e,password:p});
+  btn.disabled=false;btn.textContent='Entrar';
+  if(error){document.getElementById('lerr').textContent=error.message;document.getElementById('lerr').classList.add('show');return;}
+  await showApp(data.user);
+}
+
+async function showApp(u){
+  user=u;
+  document.getElementById('tb-user').textContent=u.email;
+  document.getElementById('login-page').style.display='none';
+  document.getElementById('app').style.cssText='display:flex;flex-direction:column;min-height:100vh;';
+  const{data:fu}=await sb.from('finca_usuarios').select('finca_id,fincas(nombre)').limit(1);
+  if(!fu?.length)return;
+  fincaId=fu[0].finca_id;
+  document.getElementById('tb-finca').textContent=fu[0].fincas.nombre;
+  await cargarMaestros();
+}
+
+async function cargarMaestros(){
+  const[rc,ru,rp]=await Promise.all([
+    sb.from('cultivos').select('*').eq('finca_id',fincaId).eq('activo',true).order('orden'),
+    sb.from('ubicaciones').select('*').eq('finca_id',fincaId).eq('activo',true).order('codigo'),
+    sb.from('riego_programas').select('*').eq('finca_id',fincaId).eq('activo',true).order('nombre')
+  ]);
+  cultivos=rc.data||[];ubicaciones=ru.data||[];programas=rp.data||[];
+  poblarSelects();
+}
+
+function poblarSelects(){
+  const cOpts='<option value="">Sin cultivo</option>'+cultivos.map(c=>`<option value="${c.nombre}">${c.nombre}</option>`).join('');
+  const uOpts='<option value="">Sin ubicación</option>'+ubicaciones.map(u=>`<option value="${u.codigo}">${u.codigo}</option>`).join('');
+  const pOpts='<option value="">Sin programa</option>'+programas.map(p=>`<option value="${p.id}">${p.nombre}</option>`).join('');
+  ['mr-cult','mp-cult','d-cult','r-cult'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el)el.innerHTML=id.startsWith('d-')||id.startsWith('r-')?'<option value="">Todos</option>'+cultivos.map(c=>`<option value="${c.nombre}">${c.nombre}</option>`).join(''):cOpts;
+  });
+  ['mr-ubic','mp-ubic'].forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML=uOpts;});
+  ['mr-prog','d-prog'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el)el.innerHTML=id.startsWith('d-')?'<option value="">Todos</option>'+programas.map(p=>`<option value="${p.id}">${p.nombre}</option>`).join(''):pOpts;
+  });
+}
+
+function showPage(page){
+  document.querySelectorAll('.inner').forEach(p=>p.classList.remove('active'));
+  document.getElementById(page+'-page').classList.add('active');
+  if(page==='dashboard')initDashboard();
+  if(page==='registros')initRegistros();
+  if(page==='programas')cargarProgramas();
+}
+
+// DASHBOARD
+async function initDashboard(){
+  const hoy=new Date().toISOString().split('T')[0];
+  const hace30=new Date(Date.now()-30*24*60*60*1000).toISOString().split('T')[0];
+  document.getElementById('d-desde').value=hace30;
+  document.getElementById('d-hasta').value=hoy;
+  await cargarDashboard();
+}
+
+async function cargarDashboard(){
+  const desde=document.getElementById('d-desde').value;
+  const hasta=document.getElementById('d-hasta').value;
+  const cult=document.getElementById('d-cult').value;
+  const prog=document.getElementById('d-prog').value;
+  let q=sb.from('riego_registros').select('*,riego_programas(nombre)').eq('finca_id',fincaId).order('fecha',{ascending:true});
+  if(desde)q=q.gte('fecha',desde);
+  if(hasta)q=q.lte('fecha',hasta);
+  if(cult)q=q.eq('cultivo',cult);
+  if(prog)q=q.eq('programa_id',prog);
+  const{data}=await q.limit(500);
+  const regs=data||[];
+
+  const totalVol=regs.reduce((a,r)=>a+(parseFloat(r.volumen_m3)||0),0);
+  const ecVals=regs.filter(r=>r.conductividad_ec!=null).map(r=>parseFloat(r.conductividad_ec));
+  const phVals=regs.filter(r=>r.ph!=null).map(r=>parseFloat(r.ph));
+  const ecMedia=ecVals.length?ecVals.reduce((a,b)=>a+b,0)/ecVals.length:null;
+  const phMedia=phVals.length?phVals.reduce((a,b)=>a+b,0)/phVals.length:null;
+
+  document.getElementById('k-vol').textContent=totalVol.toFixed(1);
+  document.getElementById('k-reg').textContent=regs.length;
+  document.getElementById('k-ec').textContent=ecMedia!=null?ecMedia.toFixed(2):'—';
+  document.getElementById('k-ph').textContent=phMedia!=null?phMedia.toFixed(1):'—';
+
+  // Chart volumen
+  const volPorDia={};
+  regs.forEach(r=>{if(r.volumen_m3)volPorDia[r.fecha]=(volPorDia[r.fecha]||0)+parseFloat(r.volumen_m3);});
+  const labels=Object.keys(volPorDia).sort();
+  const vals=labels.map(d=>volPorDia[d]);
+  if(chartVol)chartVol.destroy();
+  chartVol=new Chart(document.getElementById('chart-vol').getContext('2d'),{
+    type:'bar',
+    data:{labels:labels.map(d=>new Date(d).toLocaleDateString('es-ES',{day:'2-digit',month:'2-digit'})),datasets:[{label:'m³',data:vals,backgroundColor:'rgba(59,130,246,0.7)',borderColor:'#3b82f6',borderWidth:1,borderRadius:4}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{font:{size:10}}},y:{grid:{color:'#f0f8f2'},ticks:{font:{size:10},callback:v=>v+'m³'}}}}
+  });
+
+  // Chart EC/pH
+  const ecByDate={},phByDate={};
+  regs.forEach(r=>{
+    if(r.conductividad_ec!=null)ecByDate[r.fecha]=parseFloat(r.conductividad_ec);
+    if(r.ph!=null)phByDate[r.fecha]=parseFloat(r.ph);
+  });
+  const labelsECPH=[...new Set([...Object.keys(ecByDate),...Object.keys(phByDate)])].sort();
+  if(chartECPH)chartECPH.destroy();
+  chartECPH=new Chart(document.getElementById('chart-ecph').getContext('2d'),{
+    type:'line',
+    data:{labels:labelsECPH.map(d=>new Date(d).toLocaleDateString('es-ES',{day:'2-digit',month:'2-digit'})),datasets:[
+      {label:'EC (mS/cm)',data:labelsECPH.map(d=>ecByDate[d]||null),borderColor:'#8b5cf6',backgroundColor:'rgba(139,92,246,0.1)',borderWidth:2,pointRadius:3,tension:0.3,yAxisID:'y',spanGaps:false},
+      {label:'pH',data:labelsECPH.map(d=>phByDate[d]||null),borderColor:'#f97316',backgroundColor:'rgba(249,115,22,0.1)',borderWidth:2,pointRadius:3,tension:0.3,yAxisID:'y2',spanGaps:false}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{position:'top'}},
+      scales:{x:{grid:{display:false},ticks:{font:{size:10}}},y:{grid:{color:'#f0f8f2'},title:{display:true,text:'EC (mS/cm)',font:{size:10}}},y2:{position:'right',grid:{display:false},title:{display:true,text:'pH',font:{size:10}}}}}
+  });
+
+  // Últimos riegos
+  const ultimos=[...regs].reverse().slice(0,20);
+  renderListaRiegos(ultimos,'lista-ultimos');
+}
+
+function renderListaRiegos(regs,containerId){
+  const cont=document.getElementById(containerId);
+  if(!regs.length){cont.innerHTML='<div style="padding:1.5rem;text-align:center;color:var(--tm);">Sin registros en este período</div>';return;}
+  const total=regs.reduce((a,r)=>a+(parseFloat(r.volumen_m3)||0),0);
+  cont.innerHTML=`<div style="padding:0.65rem 1.25rem;background:var(--gp);font-size:0.78rem;font-weight:700;color:var(--gm);display:flex;justify-content:space-between;">
+    <span>${regs.length} registro${regs.length!==1?'s':''}</span><span>Total: ${total.toFixed(1)} m³</span></div>`+
+  regs.map(r=>`
+    <div class="riego-item">
+      <div class="riego-fecha">${fmtDate(r.fecha)}</div>
+      <div class="riego-prog">${r.riego_programas?.nombre||r.cultivo||r.ubicacion||'Riego'}</div>
+      ${r.volumen_m3?`<span class="riego-badge rb-vol">💧 ${parseFloat(r.volumen_m3).toFixed(1)} m³</span>`:''}
+      ${r.duracion_minutos?`<span class="riego-badge rb-dur">⏱️ ${r.duracion_minutos} min</span>`:''}
+      ${r.conductividad_ec?`<span class="riego-badge rb-ec">EC ${parseFloat(r.conductividad_ec).toFixed(2)}</span>`:''}
+      ${r.ph?`<span class="riego-badge rb-ph">pH ${parseFloat(r.ph).toFixed(1)}</span>`:''}
+      <button onclick="eliminarRiego('${r.id}')" style="margin-left:auto;background:none;border:1.5px solid #f0c0bb;border-radius:6px;padding:0.2rem 0.5rem;font-size:0.72rem;color:#8b2d25;cursor:pointer;">🗑</button>
+    </div>`).join('');
+}
+
+// REGISTROS
+async function initRegistros(){
+  const hoy=new Date().toISOString().split('T')[0];
+  const hace30=new Date(Date.now()-30*24*60*60*1000).toISOString().split('T')[0];
+  document.getElementById('r-desde').value=hace30;
+  document.getElementById('r-hasta').value=hoy;
+  await cargarRegistros();
+}
+
+async function cargarRegistros(){
+  const desde=document.getElementById('r-desde').value;
+  const hasta=document.getElementById('r-hasta').value;
+  const cult=document.getElementById('r-cult').value;
+  let q=sb.from('riego_registros').select('*,riego_programas(nombre)').eq('finca_id',fincaId).order('fecha',{ascending:false});
+  if(desde)q=q.gte('fecha',desde);
+  if(hasta)q=q.lte('fecha',hasta);
+  if(cult)q=q.eq('cultivo',cult);
+  const{data}=await q.limit(300);
+  renderListaRiegos(data||[],'lista-registros');
+}
+
+// PROGRAMAS
+async function cargarProgramas(){
+  const{data}=await sb.from('riego_programas').select('*').eq('finca_id',fincaId).order('nombre');
+  const cont=document.getElementById('lista-programas');
+  if(!data?.length){cont.innerHTML='<div style="text-align:center;padding:2rem;color:var(--tm);">Sin programas. Añade el primero.</div>';return;}
+  const colors=['#3b82f6','#10b981','#f59e0b','#8b5cf6','#ef4444','#06b6d4'];
+  cont.innerHTML=data.map((p,i)=>`
+    <div class="prog-card">
+      <div class="prog-dot" style="background:${colors[i%colors.length]};"></div>
+      <div class="prog-info">
+        <h4>${p.nombre}</h4>
+        <p>${p.cultivo||''}${p.ubicacion?' · '+p.ubicacion:''}</p>
+      </div>
+      <span style="font-size:0.75rem;padding:0.2rem 0.6rem;border-radius:20px;background:${p.activo?'var(--gp)':'#f1f5f9'};color:${p.activo?'var(--gm)':'#94a3b8'};font-weight:700;">${p.activo?'Activo':'Inactivo'}</span>
+      <button onclick="eliminarPrograma('${p.id}')" style="background:none;border:1.5px solid #f0c0bb;border-radius:6px;padding:0.25rem 0.5rem;font-size:0.75rem;color:#8b2d25;cursor:pointer;">🗑</button>
+    </div>`).join('');
+}
+
+// MODAL RIEGO
+function abrirModalRiego(r=null){
+  document.getElementById('mr-titulo').textContent=r?'Editar riego':'Nuevo riego';
+  document.getElementById('mr-id').value=r?r.id:'';
+  document.getElementById('mr-fecha').value=r?r.fecha:new Date().toISOString().split('T')[0];
+  document.getElementById('mr-hinicio').value=r?r.hora_inicio||'':'';
+  document.getElementById('mr-hfin').value=r?r.hora_fin||'':'';
+  document.getElementById('mr-dur').value=r?r.duracion_minutos||'':'';
+  document.getElementById('mr-vol').value=r?r.volumen_m3||'':'';
+  document.getElementById('mr-caudal').value=r?r.caudal_lh||'':'';
+  document.getElementById('mr-ec').value=r?r.conductividad_ec||'':'';
+  document.getElementById('mr-ph').value=r?r.ph||'':'';
+  document.getElementById('mr-fert').value=r?r.fertilizante||'':'';
+  document.getElementById('mr-dosis').value=r?r.dosis_fertilizante||'':'';
+  document.getElementById('mr-obs').value=r?r.observaciones||'':'';
+  document.getElementById('mr-err').style.display='none';
+  document.getElementById('mr-ok').classList.remove('show');
+  setTimeout(()=>{
+    document.getElementById('mr-cult').value=r?r.cultivo||'':'';
+    document.getElementById('mr-ubic').value=r?r.ubicacion||'':'';
+    document.getElementById('mr-prog').value=r?r.programa_id||'':'';
+  },50);
+  document.getElementById('modal-riego').style.display='flex';
+}
+function cerrarModalRiego(){document.getElementById('modal-riego').style.display='none';}
+
+async function guardarRiego(){
+  const id=document.getElementById('mr-id').value;
+  const fecha=document.getElementById('mr-fecha').value;
+  const errDiv=document.getElementById('mr-err');
+  if(!fecha){errDiv.textContent='La fecha es obligatoria.';errDiv.style.display='block';return;}
+
+  // Auto-calcular duración si hay hora inicio y fin
+  let dur=parseInt(document.getElementById('mr-dur').value)||null;
+  const hi=document.getElementById('mr-hinicio').value;
+  const hf=document.getElementById('mr-hfin').value;
+  if(hi&&hf&&!dur){
+    const [hh1,mm1]=hi.split(':').map(Number);
+    const [hh2,mm2]=hf.split(':').map(Number);
+    dur=(hh2*60+mm2)-(hh1*60+mm1);
+    if(dur<0)dur+=1440;
+  }
+
+  const btn=document.getElementById('mr-btn');btn.disabled=true;btn.textContent='Guardando…';
+  const payload={
+    fecha,
+    programa_id:document.getElementById('mr-prog').value||null,
+    cultivo:document.getElementById('mr-cult').value||null,
+    ubicacion:document.getElementById('mr-ubic').value||null,
+    hora_inicio:document.getElementById('mr-hinicio').value||null,
+    hora_fin:document.getElementById('mr-hfin').value||null,
+    duracion_minutos:dur,
+    volumen_m3:parseFloat(document.getElementById('mr-vol').value)||null,
+    caudal_lh:parseFloat(document.getElementById('mr-caudal').value)||null,
+    conductividad_ec:parseFloat(document.getElementById('mr-ec').value)||null,
+    ph:parseFloat(document.getElementById('mr-ph').value)||null,
+    fertilizante:document.getElementById('mr-fert').value.trim()||null,
+    dosis_fertilizante:parseFloat(document.getElementById('mr-dosis').value)||null,
+    observaciones:document.getElementById('mr-obs').value.trim()||null,
+    finca_id:fincaId,user_id:user.id
+  };
+  let error;
+  if(id){({error}=await sb.from('riego_registros').update(payload).eq('id',id));}
+  else{({error}=await sb.from('riego_registros').insert([payload]));}
+  btn.disabled=false;btn.textContent='Guardar';
+  if(error){errDiv.textContent='Error: '+error.message;errDiv.style.display='block';return;}
+  document.getElementById('mr-ok').classList.add('show');
+  setTimeout(()=>{cerrarModalRiego();cargarRegistros();},1200);
+}
+
+async function eliminarRiego(id){
+  if(!confirm('¿Eliminar este registro?'))return;
+  await sb.from('riego_registros').delete().eq('id',id);
+  cargarRegistros();
+}
+
+// MODAL PROGRAMA
+function abrirModalPrograma(){
+  document.getElementById('mp-titulo').textContent='Nuevo programa';
+  document.getElementById('mp-id').value='';
+  document.getElementById('mp-nombre').value='';
+  document.getElementById('mp-err').style.display='none';
+  document.getElementById('mp-ok').classList.remove('show');
+  setTimeout(()=>{document.getElementById('mp-cult').value='';document.getElementById('mp-ubic').value='';},50);
+  document.getElementById('modal-prog').style.display='flex';
+}
+function cerrarModalPrograma(){document.getElementById('modal-prog').style.display='none';}
+
+async function guardarPrograma(){
+  const nombre=document.getElementById('mp-nombre').value.trim();
+  const errDiv=document.getElementById('mp-err');
+  if(!nombre){errDiv.textContent='El nombre es obligatorio.';errDiv.style.display='block';return;}
+  const btn=document.getElementById('mp-btn');btn.disabled=true;btn.textContent='Guardando…';
+  const payload={nombre,cultivo:document.getElementById('mp-cult').value||null,ubicacion:document.getElementById('mp-ubic').value||null,finca_id:fincaId};
+  const{error}=await sb.from('riego_programas').insert([payload]);
+  btn.disabled=false;btn.textContent='Guardar';
+  if(error){errDiv.textContent='Error: '+error.message;errDiv.style.display='block';return;}
+  document.getElementById('mp-ok').classList.add('show');
+  setTimeout(async()=>{cerrarModalPrograma();await cargarMaestros();cargarProgramas();},1200);
+}
+
+async function eliminarPrograma(id){
+  if(!confirm('¿Eliminar este programa?'))return;
+  await sb.from('riego_programas').update({activo:false}).eq('id',id);
+  await cargarMaestros();cargarProgramas();
+}
+
+window.addEventListener('DOMContentLoaded',()=>{
+  initSB();
+  sb.auth.getSession().then(async({data:{session}})=>{
+    if(session)await showApp(session.user);
+    else document.getElementById('login-page').style.display='flex';
+  });
+  document.getElementById('lbtn').addEventListener('click',doLogin);
+  document.getElementById('lpass').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin();});
+  document.getElementById('btn-logout').addEventListener('click',async()=>{await sb.auth.signOut();location.reload();});
+});
+</script>
+</body>
+</html>
